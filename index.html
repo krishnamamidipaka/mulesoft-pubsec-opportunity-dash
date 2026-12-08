@@ -203,23 +203,43 @@ let notesUnlocked=false;
 let editToken='';
 function getNote(id){return notesCache[id]||'';}
 function ec(noteId,defaultHtml,extraClass){var s=notesCache[noteId];var c='editable-cell'+(extraClass?' '+extraClass:'');return '<td class="'+c+'" contenteditable="true" data-note-id="'+noteId+'">'+(s!==undefined?s:defaultHtml)+'</td>';}
+let syncTimer=null;
 function saveNote(id,text){
   notesCache[id]=text;
   try{localStorage.setItem('dashNotes',JSON.stringify(notesCache));}catch(e){}
+  queueAutoSync();
 }
 function loadNotesFromSheet(){
   try{notesCache=JSON.parse(localStorage.getItem('dashNotes')||'{}');}catch(e){}
   return Promise.resolve();
 }
+function getSyncFrame(){
+  let f=document.getElementById('sync-iframe');
+  if(!f){f=document.createElement('iframe');f.id='sync-iframe';f.name='sync-iframe';f.style.display='none';document.body.appendChild(f);}
+  return f;
+}
+function postSync(data,silent){
+  if(!APPS_SCRIPT_URL||!editToken)return;
+  const entries=Object.entries(data).filter(([k,v])=>v);
+  if(!entries.length)return;
+  getSyncFrame();
+  const form=document.createElement('form');
+  form.method='POST';form.action=APPS_SCRIPT_URL;form.target='sync-iframe';
+  const fToken=document.createElement('input');fToken.type='hidden';fToken.name='token';fToken.value=editToken;form.appendChild(fToken);
+  const fData=document.createElement('input');fData.type='hidden';fData.name='notes';fData.value=JSON.stringify(data);form.appendChild(fData);
+  document.body.appendChild(form);form.submit();document.body.removeChild(form);
+  if(!silent){const sb=document.getElementById('sync-btn');if(sb){sb.textContent='Syncing...';setTimeout(()=>{sb.textContent='Sync to Sheet';},3000);}}
+}
+function queueAutoSync(){
+  if(!editToken)return;
+  if(syncTimer)clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>{postSync(notesCache,true);syncTimer=null;},2000);
+}
 function syncNotesToSheet(){
   if(!APPS_SCRIPT_URL||!editToken){alert('Unlock notes first.');return;}
   const notes=Object.entries(notesCache).filter(([k,v])=>v);
   if(!notes.length){alert('No notes to sync.');return;}
-  const form=document.createElement('form');
-  form.method='POST';form.action=APPS_SCRIPT_URL;form.target='_blank';
-  const fToken=document.createElement('input');fToken.type='hidden';fToken.name='token';fToken.value=editToken;form.appendChild(fToken);
-  const fData=document.createElement('input');fData.type='hidden';fData.name='notes';fData.value=JSON.stringify(notesCache);form.appendChild(fData);
-  document.body.appendChild(form);form.submit();document.body.removeChild(form);
+  postSync(notesCache,false);
 }
 function toggleEditLock(){
   const btn=document.getElementById('edit-lock-btn');
@@ -227,6 +247,7 @@ function toggleEditLock(){
   const pw=prompt('Enter passphrase to unlock notes editing:');
   if(!pw)return;
   editToken=pw;notesUnlocked=true;btn.textContent='Lock Notes';btn.classList.add('unlocked');document.getElementById('sync-btn').style.display='';applyNotesLock();
+  postSync(notesCache,false);
 }
 function applyNotesLock(){
   document.querySelectorAll('.notes-cell').forEach(cell=>{
@@ -600,7 +621,7 @@ function renderQuarterTab(qtr){
       const n=notes(r);
       return /^(UP \-|UP\+|IN)$/.test(r.fc)&&(prodDepRe.test(dep)||prodDepRe.test(n));
     });
-    insights.push({color:'green',label:'No Product Blockers',html:'There are <strong>no known product blockers</strong> at this time, especially after a committed delivery timeline of <strong>Q1 FY28 for Omni in PCE</strong>. <span class="hl-green"><strong>'+prodMoved.length+'</strong> deals</span> representing <span class="hl-green"><strong>'+$m(prodMoved)+'</strong></span> were successfully moved to UP−, UP+ and IN as a result of this guidance.'});
+    insights.push({color:'green',label:'Product Blockers',html:'There are <strong>no known product blockers</strong> at this time, especially after a committed delivery timeline of <strong>Q1 FY28 for Omni in PCE</strong>. <span class="hl-green"><strong>'+prodMoved.length+'</strong> deals</span> representing <span class="hl-green"><strong>'+$m(prodMoved)+'</strong></span> were successfully moved to UP−, UP+ and IN as a result of this guidance.'});
 
     // --- 2: Top slip reason — funding availability / procurement delays ---
     // Use the same slipOpps population as the KPI tile for consistency
