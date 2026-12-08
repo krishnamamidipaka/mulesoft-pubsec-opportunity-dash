@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html><head><title>One-Time Sync to Sheet</title>
+<style>
+body{font-family:system-ui;max-width:600px;margin:60px auto;padding:20px;background:#1a1a2e;color:#e0e0e0}
+h2{color:#4ade80}
+button{padding:12px 24px;font-size:16px;border:none;border-radius:8px;cursor:pointer;margin:8px 4px}
+#syncBtn{background:#4ade80;color:#000;font-weight:700}
+#syncBtn:disabled{opacity:0.5;cursor:not-allowed}
+.status{margin-top:16px;padding:12px;border-radius:8px;background:#222}
+.count{color:#60a5fa;font-weight:600}
+</style>
+</head><body>
+<h2>One-Time Data Sync</h2>
+<p>This will push <strong>Deployment Type</strong> and <strong>Use Case</strong> data from <code>index.html</code> to the Google Sheet.</p>
+<div class="status" id="status">Ready. Click the button to start.</div>
+<br>
+<button id="syncBtn" onclick="startSync()">Sync All Data to Sheet</button>
+<iframe id="sf" name="sf" style="display:none"></iframe>
+
+<script>
+const APPS_SCRIPT_URL='https://script.google.com/a/macros/salesforce.com/s/AKfycbxPEwFsCm6YRqLtg8-ADsm1p_jK8R57WWdXnVQohycazwYCV2Y9pV2OJ7A1W7-X2Xa77w/exec';
+let TOKEN='';
+
+async function startSync(){
+  const btn=document.getElementById('syncBtn');
+  const status=document.getElementById('status');
+  btn.disabled=true;
+  if(!TOKEN){TOKEN=prompt('Enter passphrase:');if(!TOKEN){btn.disabled=false;return;}}
+  status.textContent='Loading index.html...';
+
+  try{
+    const resp=await fetch('index.html');
+    const html=await resp.text();
+    const match=html.match(/const DATA = (\[.*?\]);/s);
+    if(!match) throw new Error('DATA array not found in index.html');
+    const data=JSON.parse(match[1]);
+
+    const payload={};
+    let depCount=0,ucCount=0;
+    data.forEach(r=>{
+      if(r.dep&&r.dep.trim()){payload['dep:'+r.id]=r.dep;depCount++;}
+      if(r.uc&&r.uc.trim()){payload['uc:'+r.id]=r.uc;ucCount++;}
+    });
+
+    const keys=Object.keys(payload);
+    status.innerHTML='Found <span class="count">'+depCount+'</span> deployment types and <span class="count">'+ucCount+'</span> use cases across '+data.length+' records. Syncing in batches...';
+
+    const batchSize=150;
+    const totalBatches=Math.ceil(keys.length/batchSize);
+
+    for(let i=0;i<keys.length;i+=batchSize){
+      const batch={};
+      keys.slice(i,i+batchSize).forEach(k=>batch[k]=payload[k]);
+      const batchNum=Math.floor(i/batchSize)+1;
+      status.innerHTML='Sending batch <span class="count">'+batchNum+'/'+totalBatches+'</span> ('+Object.keys(batch).length+' cells)...';
+
+      const form=document.createElement('form');
+      form.method='POST';form.action=APPS_SCRIPT_URL;form.target='sf';
+      const ft=document.createElement('input');ft.type='hidden';ft.name='token';ft.value=TOKEN;form.appendChild(ft);
+      const fd=document.createElement('input');fd.type='hidden';fd.name='notes';fd.value=JSON.stringify(batch);form.appendChild(fd);
+      document.body.appendChild(form);form.submit();document.body.removeChild(form);
+
+      await new Promise(r=>setTimeout(r,8000));
+    }
+
+    status.innerHTML='<span style="color:#4ade80;font-weight:700">Done!</span> Sent '+totalBatches+' batches covering <span class="count">'+depCount+'</span> deployment types and <span class="count">'+ucCount+'</span> use cases. You can close this page.';
+  }catch(e){
+    status.textContent='Error: '+e.message;
+  }
+  btn.disabled=false;
+}
+</script>
+</body></html>
