@@ -676,7 +676,7 @@ function renderQuarterTab(qtr){
 
   document.getElementById('qtr-'+qtr+'-narr-info').textContent='USA Top 50 of '+usForQtr.length+' US opportunities in '+qtr;
   document.getElementById('qtr-'+qtr+'-narr-table').innerHTML='<table><thead><tr><th>#</th><th>Account Name</th><th>Use Case Summary</th><th>Forecast</th><th>First Line Manager</th><th>Amount</th><th>Deployment Type</th><th>Notes/Remarks</th></tr></thead><tbody>'+
-    top50.map((r,i)=>'<tr>'+ec('rank:'+r.id,''+(i+1))+ec('acct:'+r.id,r.acct+'<br><span style="font-size:10px;color:var(--text3)">'+r.own+'</span>','acct-name')+ec('uc:'+r.id,r.uc||'<span style="color:var(--text3)">—</span>','use-case')+ec('fc:'+r.id,fcBadge(r.fc))+ec('mgr:'+r.id,r.mgr)+ec('amt:'+r.id,fmtFull(r.amt),'amount')+ec('dep:'+r.id,r.dep||'')+ec(r.id,'')+'</tr>').join('')+
+    top50.map((r,i)=>'<tr>'+ec('rank:'+r.id,''+(i+1))+ec('acct:'+r.id,r.acct+'<br><span style="font-size:10px;color:var(--text3)">'+r.own+'</span>','acct-name')+ec('uc:'+r.id,r.uc||'<span style="color:var(--text3)">—</span>','use-case')+ec('fc:'+r.id,fcBadge(r.fc))+ec('mgr:'+r.id,r.mgr)+ec('amt:'+r.id,fmtFull(r.amt),'amount')+ec('dep:'+r.id,r.dep||'')+ec(r.id,r.blk||'')+'</tr>').join('')+
     '</tbody></table>';
   document.querySelectorAll('#qtr-'+qtr+'-narr-table .editable-cell').forEach(cell=>{cell.addEventListener('blur',()=>{saveNote(cell.dataset.noteId,cell.textContent.trim());});});
 
@@ -695,7 +695,7 @@ function renderQuarterTab(qtr){
   ]);
   document.getElementById('qtr-'+qtr+'-intl-narr-info').textContent='Non-US Top 15 of '+nonUsForQtr.length+' international opportunities in '+qtr;
   document.getElementById('qtr-'+qtr+'-intl-narr-table').innerHTML='<table><thead><tr><th>#</th><th>Account Name</th><th>Country</th><th>Use Case Summary</th><th>Forecast</th><th>First Line Manager</th><th>Amount</th><th>Deployment Type</th><th>Notes/Remarks</th></tr></thead><tbody>'+
-    top15.map((r,i)=>'<tr>'+ec('rank:'+r.id,''+(i+1))+ec('acct:'+r.id,r.acct+'<br><span style="font-size:10px;color:var(--text3)">'+r.own+'</span>','acct-name')+ec('ctry:'+r.id,r.ctry)+ec('uc:'+r.id,r.uc||'<span style="color:var(--text3)">—</span>','use-case')+ec('fc:'+r.id,fcBadge(r.fc))+ec('mgr:'+r.id,r.mgr)+ec('amt:'+r.id,fmtFull(r.amt),'amount')+ec('dep:'+r.id,r.dep||'')+ec(r.id,'')+'</tr>').join('')+
+    top15.map((r,i)=>'<tr>'+ec('rank:'+r.id,''+(i+1))+ec('acct:'+r.id,r.acct+'<br><span style="font-size:10px;color:var(--text3)">'+r.own+'</span>','acct-name')+ec('ctry:'+r.id,r.ctry)+ec('uc:'+r.id,r.uc||'<span style="color:var(--text3)">—</span>','use-case')+ec('fc:'+r.id,fcBadge(r.fc))+ec('mgr:'+r.id,r.mgr)+ec('amt:'+r.id,fmtFull(r.amt),'amount')+ec('dep:'+r.id,r.dep||'')+ec(r.id,r.blk||'')+'</tr>').join('')+
     '</tbody></table>';
   document.querySelectorAll('#qtr-'+qtr+'-intl-narr-table .editable-cell').forEach(cell=>{cell.addEventListener('blur',()=>{saveNote(cell.dataset.noteId,cell.textContent.trim());});});
 }
