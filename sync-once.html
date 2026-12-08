@@ -13,8 +13,27 @@ button{padding:12px 24px;font-size:16px;border:none;border-radius:8px;cursor:poi
 <h2>One-Time Data Sync</h2>
 <p>This merges <strong>your browser edits</strong> (localStorage) with the static DATA in <code>index.html</code>, then pushes everything — Deployment Type, Use Case, and Notes/Remarks — to the Google Sheet.</p>
 <div class="status" id="status">Ready. Click the button to start.</div>
+<div class="status" id="diag"></div>
 <br>
 <button id="syncBtn" onclick="startSync()">Sync All Data to Sheet</button>
+<script>
+(function(){
+  var nc={};
+  try{nc=JSON.parse(localStorage.getItem('dashNotes')||'{}');}catch(e){}
+  var keys=Object.keys(nc).filter(function(k){return nc[k];});
+  var depKeys=keys.filter(function(k){return k.startsWith('dep:');});
+  var ucKeys=keys.filter(function(k){return k.startsWith('uc:');});
+  var noteKeys=keys.filter(function(k){return !k.includes(':');});
+  var dmvUc=nc['uc:006ed000006O7mT']||'(not found)';
+  var dmvNote=nc['006ed000006O7mT']||'(not found)';
+  document.getElementById('diag').innerHTML=
+    '<strong>localStorage diagnostic:</strong><br>'+
+    'Total keys with values: <span class="count">'+keys.length+'</span><br>'+
+    'dep: keys: <span class="count">'+depKeys.length+'</span>, uc: keys: <span class="count">'+ucKeys.length+'</span>, notes: <span class="count">'+noteKeys.length+'</span><br>'+
+    'CA DMV use case (uc:006ed000006O7mT): <em>'+dmvUc.substring(0,80)+'...</em><br>'+
+    'CA DMV note (006ed000006O7mT): <em>'+dmvNote.substring(0,80)+'...</em>';
+})();
+</script>
 <iframe id="sf" name="sf" style="display:none"></iframe>
 
 <script>
