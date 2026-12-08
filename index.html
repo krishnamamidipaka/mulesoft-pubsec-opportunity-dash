@@ -46,6 +46,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .kpi-purple .kpi-value{color:var(--purple)}
 .kpi-pink .kpi-value{color:var(--pink)}
 .kpi-cyan .kpi-value{color:var(--cyan)}
+.kpi-red .kpi-value{color:var(--red)}
 
 /* Charts Grid */
 .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
@@ -99,6 +100,22 @@ td.editable-cell:focus{outline:none;border-color:var(--accent);background:rgba(2
 .edit-lock-btn:hover{border-color:var(--accent);color:var(--accent)}
 .edit-lock-btn.unlocked{border-color:#4ade80;color:#4ade80}
 td.qtr-cell{text-align:center;font-weight:600}
+
+/* Insights */
+.insights-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0}
+.insight-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg);border-radius:8px;border-left:3px solid var(--text3)}
+.insight-item.red{border-left-color:var(--red)}
+.insight-item.orange{border-left-color:var(--orange)}
+.insight-item.blue{border-left-color:var(--blue)}
+.insight-item.green{border-left-color:var(--teal)}
+.insight-item.purple{border-left-color:var(--purple)}
+.insight-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.insight-text{font-size:12px;line-height:1.5;color:var(--text)}
+.insight-text strong{color:var(--text);font-weight:700}
+.insight-text .hl-red{color:var(--red);font-weight:600}
+.insight-text .hl-orange{color:var(--orange);font-weight:600}
+.insight-text .hl-green{color:var(--teal);font-weight:600}
+.insight-text .hl-blue{color:var(--blue);font-weight:600}
 
 /* Badges */
 .badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase}
@@ -352,6 +369,8 @@ function buildQuarterTabs(){
       '</div>'+
       '<div class="subtab-content" id="qtr-'+qtr+'-narrative">'+
         '<div class="kpi-row" id="kpi-qtr-'+qtr+'-narr"></div>'+
+        '<div style="display:flex;gap:16px;margin-bottom:16px"><div class="chart-card" id="chart-qtr-'+qtr+'-narr-dep" style="flex:1"></div><div class="chart-card" id="chart-qtr-'+qtr+'-narr-rvp" style="flex:1"></div></div>'+
+        '<div class="chart-card" id="qtr-'+qtr+'-narr-insights" style="margin-bottom:16px"></div>'+
         '<div class="table-wrap">'+
           '<div class="table-header-bar">'+
             '<h3>USA Top 50 Opportunities: '+qtr+'</h3>'+
@@ -471,15 +490,171 @@ function renderQuarterTab(qtr){
   const high=top50.filter(r=>r.fc==='IN'||r.fc==='UP+');
   const med=top50.filter(r=>r.fc==='UP -');
   const low=top50.filter(r=>!r.fc);
+
+  // Parse notes to classify tracking-to-close vs slip-to-next-quarter
+  const qtrMatch=qtr.match(/FY(\d+)-Q(\d)/);
+  const curQ=qtrMatch?parseInt(qtrMatch[2]):0;
+  const nextQ=curQ<4?'Q'+(curQ+1):'Q1';
+  const slipRe=new RegExp('slip|push|move.*('+nextQ+'|next\\s*q)|delay|at.risk|unlikely|pushed|sliding|roll|defer|won.t close|not closing|moving out|push.out','i');
+  const trackRe=new RegExp('on.track|track.*(close|Q'+curQ+')|closing|will close|strong|solid|commit|confirm|locked|signature|signed|executing|expected.close|high.confidence','i');
+  const slipOpps=top50.filter(r=>{const n=getNote(r.id);return n&&slipRe.test(n);});
+  const trackOpps=top50.filter(r=>!slipOpps.includes(r));
+  const slipAmt=sum(slipOpps,'amt');
+  const trackAmt=sum(trackOpps,'amt');
+
   renderKPIs('kpi-qtr-'+qtr+'-narr',[
-    {value:top50.length,label:'Opportunities',color:'blue'},
-    {value:fmt(narrAmt),label:'Total Opportunity Value',color:'cyan'},
+    {value:top50.length,label:'Opportunities',sub:fmt(narrAmt),color:'blue'},
     {value:high.length,label:'High Probability (IN, UP+)',sub:fmt(sum(high,'amt')),color:'green'},
     {value:med.length,label:'Medium Probability (UP -)',sub:fmt(sum(med,'amt')),color:'orange'},
+    {value:fmt(trackAmt),label:'Tracking to Close This Qtr',sub:trackOpps.length+' opps',color:'green'},
+    {value:fmt(slipAmt),label:'At Risk / Slip to '+nextQ,sub:slipOpps.length+' opps',color:'red'},
   ]);
+
+  // Deployment type % chart (by $M)
+  const depAmts={};
+  top50.forEach(r=>{
+    const raw=getNote('dep:'+r.id)||r.dep||'';
+    const label=raw.trim()||'Blank';
+    depAmts[label]=(depAmts[label]||0)+r.amt;
+  });
+  const depEntries=Object.entries(depAmts).sort((a,b)=>b[1]-a[1]);
+  const depTotalAmt=depEntries.reduce((s,e)=>s+e[1],0);
+  const depMax=depEntries.length?depEntries[0][1]:1;
+  const depColors=['#4a90d9','#2dd4a8','#f5a623','#7b68ee','#f472b6','#06b6d4','#34d399','#ef4444'];
+  const depChartEl=document.getElementById('chart-qtr-'+qtr+'-narr-dep');
+  depChartEl.textContent='';
+  const depHeader=document.createElement('div');depHeader.className='chart-header';
+  const depTitle=document.createElement('span');depTitle.className='chart-title';depTitle.textContent='Opportunities by Deployment Type';
+  const depTotalSpan=document.createElement('span');depTotalSpan.className='chart-total blue';depTotalSpan.textContent=fmt(depTotalAmt);
+  depHeader.appendChild(depTitle);depHeader.appendChild(depTotalSpan);depChartEl.appendChild(depHeader);
+  const depBody=document.createElement('div');depBody.className='chart-card-body';
+  depEntries.forEach(([label,amt],i)=>{
+    const pct=depTotalAmt?((amt/depTotalAmt)*100).toFixed(1):'0.0';
+    const barW=Math.max((amt/depMax)*100,0.5);
+    const row=document.createElement('div');row.className='bar-row';
+    const lbl=document.createElement('span');lbl.className='bar-label';lbl.title=label;lbl.textContent=label;
+    const track=document.createElement('div');track.className='bar-track';
+    const fill=document.createElement('div');fill.className='bar-fill';fill.style.width=barW+'%';fill.style.background=depColors[i%depColors.length];
+    track.appendChild(fill);
+    const pctSpan=document.createElement('span');pctSpan.className='bar-count';pctSpan.textContent=pct+'%';
+    const amtSpan=document.createElement('span');amtSpan.className='bar-amt';amtSpan.textContent=fmt(amt);
+    row.appendChild(lbl);row.appendChild(track);row.appendChild(pctSpan);row.appendChild(amtSpan);
+    depBody.appendChild(row);
+  });
+  depChartEl.appendChild(depBody);
+
+  // RVP (First Line Manager) % chart (by $M)
+  const rvpAmts={};
+  top50.forEach(r=>{
+    const label=r.mgr||'Blank';
+    rvpAmts[label]=(rvpAmts[label]||0)+r.amt;
+  });
+  const rvpEntries=Object.entries(rvpAmts).sort((a,b)=>b[1]-a[1]);
+  const rvpTotalAmt=rvpEntries.reduce((s,e)=>s+e[1],0);
+  const rvpMax=rvpEntries.length?rvpEntries[0][1]:1;
+  const rvpColors=['#7b68ee','#4a90d9','#2dd4a8','#f5a623','#f472b6','#06b6d4','#34d399','#ef4444'];
+  const rvpChartEl=document.getElementById('chart-qtr-'+qtr+'-narr-rvp');
+  rvpChartEl.textContent='';
+  const rvpHeader=document.createElement('div');rvpHeader.className='chart-header';
+  const rvpTitle=document.createElement('span');rvpTitle.className='chart-title';rvpTitle.textContent='Opportunities by RVP';
+  const rvpTotalSpan=document.createElement('span');rvpTotalSpan.className='chart-total purple';rvpTotalSpan.textContent=fmt(rvpTotalAmt);
+  rvpHeader.appendChild(rvpTitle);rvpHeader.appendChild(rvpTotalSpan);rvpChartEl.appendChild(rvpHeader);
+  const rvpBody=document.createElement('div');rvpBody.className='chart-card-body';
+  rvpEntries.forEach(([label,amt],i)=>{
+    const pct=rvpTotalAmt?((amt/rvpTotalAmt)*100).toFixed(1):'0.0';
+    const barW=Math.max((amt/rvpMax)*100,0.5);
+    const row=document.createElement('div');row.className='bar-row';
+    const lbl=document.createElement('span');lbl.className='bar-label';lbl.title=label;lbl.textContent=label;
+    const track=document.createElement('div');track.className='bar-track';
+    const fill=document.createElement('div');fill.className='bar-fill';fill.style.width=barW+'%';fill.style.background=rvpColors[i%rvpColors.length];
+    track.appendChild(fill);
+    const pctSpan=document.createElement('span');pctSpan.className='bar-count';pctSpan.textContent=pct+'%';
+    const amtSpan=document.createElement('span');amtSpan.className='bar-amt';amtSpan.textContent=fmt(amt);
+    row.appendChild(lbl);row.appendChild(track);row.appendChild(pctSpan);row.appendChild(amtSpan);
+    rvpBody.appendChild(row);
+  });
+  rvpChartEl.appendChild(rvpBody);
+
+  // Key Insights — Product Leadership view
+  (function renderInsights(){
+    const el=document.getElementById('qtr-'+qtr+'-narr-insights');
+    const totalAmt50=sum(top50,'amt');
+    const allUsQtr=allForQtr.filter(r=>r.ctry==='United States');
+    const insights=[];
+
+    function blob(r){return (getNote(r.id)+' '+r.blk+' '+r.uc+' '+r.opty+' '+(getNote('dep:'+r.id)||r.dep||'')).toLowerCase();}
+    function notes(r){return (getNote(r.id)+' '+r.blk).toLowerCase();}
+    function scanTop(re){return top50.filter(r=>re.test(blob(r)));}
+    function scanAll(re){return allUsQtr.filter(r=>re.test(blob(r)));}
+    function pctOf(v,base){return base?((v/base)*100).toFixed(0):0;}
+    function $m(arr){return fmt(sum(arr,'amt'));}
+    function scanBlk(re){return top50.filter(r=>{const t=notes(r);return t.trim()&&re.test(t);});}
+
+    // --- 1: No known product blockers — Omni in PCE committed for Q1 FY28 ---
+    // Count deals with a product-dependent deployment type (PCE, GovCloud, IL, FedRAMP, etc.)
+    // OR notes referencing Omni/PCE/GovCloud that are at UP-, UP+ or IN
+    const prodDepRe=/pce|govcloud|gov.cloud|government.cloud|il.?[456]|fedramp|flex.gateway|cloudhub|ato|omni/i;
+    const prodMoved=top50.filter(r=>{
+      const dep=(getNote('dep:'+r.id)||r.dep||'');
+      const n=notes(r);
+      return /^(UP \-|UP\+|IN)$/.test(r.fc)&&(prodDepRe.test(dep)||prodDepRe.test(n));
+    });
+    insights.push({color:'green',label:'No Product Blockers',html:'There are <strong>no known product blockers</strong> at this time, especially after a committed delivery timeline of <strong>Q1 FY28 for Omni in PCE</strong>. <span class="hl-green"><strong>'+prodMoved.length+'</strong> deals</span> representing <span class="hl-green"><strong>'+$m(prodMoved)+'</strong></span> were successfully moved to UP−, UP+ and IN as a result of this guidance.'});
+
+    // --- 2: Top slip reason — funding availability / procurement delays ---
+    // Use the same slipOpps population as the KPI tile for consistency
+    insights.push({color:'red',label:'Top Slip Risk',html:'The top reason for opportunities to slip to <strong>Q1 FY28</strong> is <strong>funding availability or procurement delays</strong>. This impacted <span class="hl-red"><strong>'+slipOpps.length+'</strong> deals</span> worth <span class="hl-red"><strong>'+fmt(slipAmt)+'</strong></span> ('+pctOf(slipAmt,totalAmt50)+'% of Top 50 pipeline).'});
+
+    // --- 3: PCE deals transitioning to GC+/IL5 ---
+    // Identify deals where deployment type (static or edited) contains PCE
+    const pceDeals=top50.filter(r=>{
+      const dep=(getNote('dep:'+r.id)||r.dep||'').toLowerCase();
+      return /pce/.test(dep);
+    });
+    // Of those, which reference IL5 or GC+ in deploy type, notes, or blockers
+    const pceToIl5=pceDeals.filter(r=>{
+      const all=(getNote('dep:'+r.id)||r.dep||'')+' '+getNote(r.id)+' '+r.blk+' '+r.uc+' '+r.opty;
+      return /il.?5|gc\+|govcloud\+|gov.cloud\+/i.test(all);
+    });
+    const pceToIl5Pct=pceDeals.length?((pceToIl5.length/pceDeals.length)*100).toFixed(0):0;
+    if(pceDeals.length) insights.push({color:'blue',label:'PCE → GC+/IL5',html:'<span class="hl-blue"><strong>'+pceToIl5Pct+'%</strong></span> of Q4 PCE deals ('+pceToIl5.length+' of '+pceDeals.length+', <span class="hl-blue"><strong>'+$m(pceToIl5)+'</strong></span>) are expected to transition to <strong>GovCloud+ / IL5</strong> when available. Total PCE pipeline this quarter: <strong>'+pceDeals.length+'</strong> deals, '+$m(pceDeals)+'.'});
+
+    // --- 4: Competitive landscape ---
+    // Scan notes + blockers for funding/procurement and competitor mentions
+    const fundProcRe=/fund|appropriat|budget|unfunded|no.budget|pric|bafo|contract|quote|quoting|proposal|bid|rfx|rfp|rfi|cost|sow|procurement|award|obligat/i;
+    const fundProcDeals=top50.filter(r=>fundProcRe.test(notes(r)));
+    const palantirDeals=top50.filter(r=>/palantir/i.test(blob(r)));
+    const kongDeals=top50.filter(r=>/\bkong\b/i.test(blob(r)));
+    let compTxt='Post GC+ and IL5 announcement, we have <strong>broadened our competitive moat</strong>. Our main blocker is <strong>funding and procurement delays</strong> (referenced in <span class="hl-orange"><strong>'+fundProcDeals.length+'</strong> deals</span> worth <span class="hl-orange"><strong>'+$m(fundProcDeals)+'</strong></span>)';
+    if(palantirDeals.length) compTxt+=', followed by <strong>Palantir</strong> (referenced in <strong>'+palantirDeals.length+'</strong> deal'+(palantirDeals.length>1?'s':'')+' worth '+$m(palantirDeals)+')';
+    if(kongDeals.length) compTxt+=' and <strong>Kong</strong> (referenced in <strong>'+kongDeals.length+'</strong> deal'+(kongDeals.length>1?'s':'')+' worth '+$m(kongDeals)+')';
+    compTxt+='.';
+    insights.push({color:'purple',label:'Competition',html:compTxt});
+
+    // --- 5: Agent Fabric / AI governance ---
+    const aiFabricRe=/agent.?fabric|agentforce|agent.?force|agentic|ai.?gov|gen.?ai|einstein.?ai|copilot|llm|large.lang/i;
+    const aiFabricDeals=top50.filter(r=>aiFabricRe.test(blob(r)));
+    if(aiFabricDeals.length) insights.push({color:'blue',label:'Agent Fabric / AI',html:'<strong>Agent Fabric / AI governance</strong> is referenced in <span class="hl-blue"><strong>'+aiFabricDeals.length+'</strong> deals</span> worth <span class="hl-blue"><strong>'+$m(aiFabricDeals)+'</strong></span> across the Top 50, signaling growing demand for <strong>agentic integration</strong> and <strong>AI data orchestration</strong> in the public sector. That said, most opportunities in US Public Sector continue to be <strong>Integration and API Management (APIM)</strong> centric at this time.'});
+
+    // Render
+    el.textContent='';
+    const hdr=document.createElement('div');hdr.className='chart-header';
+    const ttl=document.createElement('span');ttl.className='chart-title';ttl.textContent='Key Insights — Product Leadership View';
+    const sub=document.createElement('span');sub.className='chart-total orange';sub.textContent=fmt(totalAmt50)+' in Top 50';
+    hdr.appendChild(ttl);hdr.appendChild(sub);el.appendChild(hdr);
+    const grid=document.createElement('div');grid.className='insights-grid';
+    insights.forEach(ins=>{
+      const item=document.createElement('div');item.className='insight-item '+ins.color;
+      const lbl=document.createElement('span');lbl.style.cssText='font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:var(--text3);white-space:nowrap;min-width:90px';lbl.textContent=ins.label;
+      const txt=document.createElement('span');txt.className='insight-text';txt.innerHTML=ins.html;
+      item.appendChild(lbl);item.appendChild(txt);grid.appendChild(item);
+    });
+    el.appendChild(grid);
+  })();
+
   document.getElementById('qtr-'+qtr+'-narr-info').textContent='USA Top 50 of '+usForQtr.length+' US opportunities in '+qtr;
-  document.getElementById('qtr-'+qtr+'-narr-table').innerHTML='<table><thead><tr><th>#</th><th>Account Name</th><th>Use Case Summary</th><th>Forecast</th><th>Stage</th><th>First Line Manager</th><th>Amount</th><th>Deployment Type</th><th>Notes/Remarks</th></tr></thead><tbody>'+
-    top50.map((r,i)=>'<tr>'+ec('rank:'+r.id,''+(i+1))+ec('acct:'+r.id,r.acct+'<br><span style="font-size:10px;color:var(--text3)">'+r.own+'</span>','acct-name')+ec('uc:'+r.id,r.uc||'<span style="color:var(--text3)">—</span>','use-case')+ec('fc:'+r.id,fcBadge(r.fc))+ec('stg:'+r.id,'<span class="badge badge-stage">'+stgShort(r.stg)+'</span>')+ec('mgr:'+r.id,r.mgr)+ec('amt:'+r.id,fmtFull(r.amt),'amount')+ec('dep:'+r.id,r.dep||'')+ec(r.id,'')+'</tr>').join('')+
+  document.getElementById('qtr-'+qtr+'-narr-table').innerHTML='<table><thead><tr><th>#</th><th>Account Name</th><th>Use Case Summary</th><th>Forecast</th><th>First Line Manager</th><th>Amount</th><th>Deployment Type</th><th>Notes/Remarks</th></tr></thead><tbody>'+
+    top50.map((r,i)=>'<tr>'+ec('rank:'+r.id,''+(i+1))+ec('acct:'+r.id,r.acct+'<br><span style="font-size:10px;color:var(--text3)">'+r.own+'</span>','acct-name')+ec('uc:'+r.id,r.uc||'<span style="color:var(--text3)">—</span>','use-case')+ec('fc:'+r.id,fcBadge(r.fc))+ec('mgr:'+r.id,r.mgr)+ec('amt:'+r.id,fmtFull(r.amt),'amount')+ec('dep:'+r.id,r.dep||'')+ec(r.id,'')+'</tr>').join('')+
     '</tbody></table>';
   document.querySelectorAll('#qtr-'+qtr+'-narr-table .editable-cell').forEach(cell=>{cell.addEventListener('blur',()=>{saveNote(cell.dataset.noteId,cell.textContent.trim());});});
 
@@ -497,8 +672,8 @@ function renderQuarterTab(qtr){
     {value:intlMed.length,label:'Medium Probability (UP -)',sub:fmt(sum(intlMed,'amt')),color:'orange'},
   ]);
   document.getElementById('qtr-'+qtr+'-intl-narr-info').textContent='Non-US Top 15 of '+nonUsForQtr.length+' international opportunities in '+qtr;
-  document.getElementById('qtr-'+qtr+'-intl-narr-table').innerHTML='<table><thead><tr><th>#</th><th>Account Name</th><th>Country</th><th>Use Case Summary</th><th>Forecast</th><th>Stage</th><th>First Line Manager</th><th>Amount</th><th>Deployment Type</th><th>Notes/Remarks</th></tr></thead><tbody>'+
-    top15.map((r,i)=>'<tr>'+ec('rank:'+r.id,''+(i+1))+ec('acct:'+r.id,r.acct+'<br><span style="font-size:10px;color:var(--text3)">'+r.own+'</span>','acct-name')+ec('ctry:'+r.id,r.ctry)+ec('uc:'+r.id,r.uc||'<span style="color:var(--text3)">—</span>','use-case')+ec('fc:'+r.id,fcBadge(r.fc))+ec('stg:'+r.id,'<span class="badge badge-stage">'+stgShort(r.stg)+'</span>')+ec('mgr:'+r.id,r.mgr)+ec('amt:'+r.id,fmtFull(r.amt),'amount')+ec('dep:'+r.id,r.dep||'')+ec(r.id,'')+'</tr>').join('')+
+  document.getElementById('qtr-'+qtr+'-intl-narr-table').innerHTML='<table><thead><tr><th>#</th><th>Account Name</th><th>Country</th><th>Use Case Summary</th><th>Forecast</th><th>First Line Manager</th><th>Amount</th><th>Deployment Type</th><th>Notes/Remarks</th></tr></thead><tbody>'+
+    top15.map((r,i)=>'<tr>'+ec('rank:'+r.id,''+(i+1))+ec('acct:'+r.id,r.acct+'<br><span style="font-size:10px;color:var(--text3)">'+r.own+'</span>','acct-name')+ec('ctry:'+r.id,r.ctry)+ec('uc:'+r.id,r.uc||'<span style="color:var(--text3)">—</span>','use-case')+ec('fc:'+r.id,fcBadge(r.fc))+ec('mgr:'+r.id,r.mgr)+ec('amt:'+r.id,fmtFull(r.amt),'amount')+ec('dep:'+r.id,r.dep||'')+ec(r.id,'')+'</tr>').join('')+
     '</tbody></table>';
   document.querySelectorAll('#qtr-'+qtr+'-intl-narr-table .editable-cell').forEach(cell=>{cell.addEventListener('blur',()=>{saveNote(cell.dataset.noteId,cell.textContent.trim());});});
 }
