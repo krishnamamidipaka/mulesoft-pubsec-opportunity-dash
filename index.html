@@ -102,8 +102,9 @@ td.editable-cell:focus{outline:none;border-color:var(--accent);background:rgba(2
 td.qtr-cell{text-align:center;font-weight:600}
 
 /* Insights */
-.insights-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0}
-.insight-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg);border-radius:8px;border-left:3px solid var(--text3)}
+.insights-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 0}
+@media(max-width:1200px){.insights-grid{grid-template-columns:1fr}}
+.insight-item{display:flex;flex-direction:column;gap:4px;padding:10px 14px;background:var(--bg);border-radius:8px;border-left:3px solid var(--text3)}
 .insight-item.red{border-left-color:var(--red)}
 .insight-item.orange{border-left-color:var(--orange)}
 .insight-item.blue{border-left-color:var(--blue)}
@@ -645,7 +646,7 @@ function renderQuarterTab(qtr){
     const grid=document.createElement('div');grid.className='insights-grid';
     insights.forEach(ins=>{
       const item=document.createElement('div');item.className='insight-item '+ins.color;
-      const lbl=document.createElement('span');lbl.style.cssText='font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:var(--text3);white-space:nowrap;min-width:90px';lbl.textContent=ins.label;
+      const lbl=document.createElement('span');lbl.style.cssText='font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:var(--text3)';lbl.textContent=ins.label;
       const txt=document.createElement('span');txt.className='insight-text';txt.innerHTML=ins.html;
       item.appendChild(lbl);item.appendChild(txt);grid.appendChild(item);
     });
