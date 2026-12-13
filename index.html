@@ -789,8 +789,12 @@ function navigateToHash(){
   document.getElementById('tab-'+tabId).classList.add('active');
   if(subId){
     const qtr=tabId.replace('qtr-','');
+    document.querySelectorAll('#subtabs-'+qtr+' .subtab').forEach(x=>x.classList.remove('active'));
     const subBtn=document.querySelector('.subtab[data-qtr="'+qtr+'"][data-subtab="'+subId+'"]');
-    if(subBtn) subBtn.click();
+    if(subBtn) subBtn.classList.add('active');
+    document.getElementById('qtr-'+qtr+'-full').classList.toggle('active',subId==='full');
+    document.getElementById('qtr-'+qtr+'-narrative').classList.toggle('active',subId==='narrative');
+    document.getElementById('qtr-'+qtr+'-intl-narr').classList.toggle('active',subId==='intl-narr');
   }
   return true;
 }
