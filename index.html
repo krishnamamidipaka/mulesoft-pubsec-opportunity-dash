@@ -520,10 +520,10 @@ function renderQuarterTab(qtr){
   const qtrMatch=qtr.match(/FY(\d+)-Q(\d)/);
   const curQ=qtrMatch?parseInt(qtrMatch[2]):0;
   const nextQ=curQ<4?'Q'+(curQ+1):'Q1';
-  const slipRe=new RegExp('slip|push|move.*('+nextQ+'|next\\s*q)|delay|at.risk|unlikely|pushed|sliding|roll|defer|won.t close|not closing|moving out|push.out','i');
-  const trackRe=new RegExp('on.track|track.*(close|Q'+curQ+')|closing|will close|strong|solid|commit|confirm|locked|signature|signed|executing|expected.close|high.confidence','i');
-  const slipOpps=top50.filter(r=>{const n=getNote(r.id);return n&&slipRe.test(n);});
-  const trackOpps=top50.filter(r=>!slipOpps.includes(r));
+  const slipRe=new RegExp('slip|push(?:ed|ing)?|move.*('+nextQ+'|next\\s*q)|delay|at.risk|unlikely|sliding|roll|defer|won.t close|not closing|moving out|push.out|on.hold|paused?|stall|frozen|dead|rfp.on.hold','i');
+  const trackRe=new RegExp('on.track|track.*(close|Q'+curQ+')|closing|will close|close.*Q'+curQ+'|strong|solid|commit|confirm|locked|signature|signed|executing|expected.close|high.confid|looking good|booked|ato.approved|mou.signed','i');
+  const slipOpps=top50.filter(r=>{const n=(getNote(r.id)+' '+r.blk).trim();return n&&slipRe.test(n);});
+  const trackOpps=top50.filter(r=>{if(slipOpps.includes(r))return false;const n=(getNote(r.id)+' '+r.blk).trim();return trackRe.test(n)||/^(IN|UP\+)$/.test(r.fc);});
   const slipAmt=sum(slipOpps,'amt');
   const trackAmt=sum(trackOpps,'amt');
 
