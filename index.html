@@ -279,7 +279,7 @@ const ALL_QUARTERS=[];
 function init(){
   const qtrs=new Set();
   DATA.forEach(r=>{ if(r.yr&&r.qtr) qtrs.add('FY'+r.yr+'-'+r.qtr); });
-  const WANTED_QTRS=["FY2027-Q3", "FY2027-Q4", "FY2028-Q1", "FY2028-Q2", "FY2028-Q3", "FY2028-Q4"];
+  const WANTED_QTRS=["FY2027-Q4", "FY2028-Q1", "FY2028-Q2", "FY2028-Q3", "FY2028-Q4", "FY2027-Q3"];
   ALL_QUARTERS.push(...WANTED_QTRS.filter(q=>qtrs.has(q)));
   filtered=[...DATA];
   buildQuarterTabs();
