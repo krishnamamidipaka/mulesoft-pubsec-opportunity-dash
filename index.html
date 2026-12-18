@@ -356,13 +356,14 @@ function stgShort(s){
 function buildQuarterTabs(){
   const tabBar=document.getElementById('main-tabs');
   const summaryBtn=tabBar.querySelector('[data-tab="summary"]');
+  let lastBtn=summaryBtn;
   ALL_QUARTERS.forEach(qtr=>{
     const btn=document.createElement('button');
     btn.className='tab';
     btn.dataset.tab='qtr-'+qtr;
     btn.textContent=qtr;
-    summaryBtn.after(btn);
-    summaryBtn.parentNode.insertBefore(btn,summaryBtn.nextSibling);
+    lastBtn.after(btn);
+    lastBtn=btn;
   });
   const placeholder=document.getElementById('tab-quarter-placeholder');
   ALL_QUARTERS.forEach(qtr=>{
