@@ -624,11 +624,11 @@ function renderQuarterTab(qtr){
       const n=notes(r);
       return /^(UP \-|UP\+|IN)$/.test(r.fc)&&(prodDepRe.test(dep)||prodDepRe.test(n));
     });
-    insights.push({color:'green',label:'Product Blockers',html:'There are <strong>no known product blockers</strong> at this time, especially after a committed delivery timeline of <strong>Q1 FY28 for Omni in PCE</strong>. <span class="hl-green"><strong>'+prodMoved.length+'</strong> deals</span> representing <span class="hl-green"><strong>'+$m(prodMoved)+'</strong></span> were successfully moved to UP−, UP+ and IN as a result of this guidance.'});
+    insights.push({color:'green',label:'Product Blockers',html:'There are no known product blockers at this time, especially after a committed delivery timeline of Q1 FY28 for Omni in PCE. <span class="hl-green">'+prodMoved.length+' deals</span> representing <span class="hl-green">'+$m(prodMoved)+'</span> were successfully moved to UP−, UP+ and IN as a result of this guidance.'});
 
     // --- 2: Top slip reason — funding availability / procurement delays ---
     // Use the same slipOpps population as the KPI tile for consistency
-    insights.push({color:'red',label:'Top Risk',html:'The top reason for opportunities to slip to <strong>Q1 FY28</strong> is <strong>funding availability or procurement delays</strong>. This impacted <span class="hl-red"><strong>'+slipOpps.length+'</strong> deals</span> worth <span class="hl-red"><strong>'+fmt(slipAmt)+'</strong></span> ('+pctOf(slipAmt,totalAmt50)+'% of Top 50 pipeline).'});
+    insights.push({color:'red',label:'Top Risk',html:'The top reason for opportunities to slip to Q1 FY28 is funding availability or procurement delays. This impacted <span class="hl-red">'+slipOpps.length+' deals</span> worth <span class="hl-red">'+fmt(slipAmt)+'</span> ('+pctOf(slipAmt,totalAmt50)+'% of Top 50 pipeline).'});
 
     // --- 3: PCE deals transitioning to GC+/IL5 ---
     // Identify deals where deployment type (static or edited) contains PCE
@@ -642,7 +642,7 @@ function renderQuarterTab(qtr){
       return /il.?5|gc\+|govcloud\+|gov.cloud\+/i.test(all);
     });
     const pceToIl5Pct=pceDeals.length?((pceToIl5.length/pceDeals.length)*100).toFixed(0):0;
-    if(pceDeals.length) insights.push({color:'blue',label:'PCE → GC+/IL5',html:'<span class="hl-blue"><strong>'+pceToIl5Pct+'%</strong></span> of Q4 PCE deals ('+pceToIl5.length+' of '+pceDeals.length+', <span class="hl-blue"><strong>'+$m(pceToIl5)+'</strong></span>) are expected to transition to <strong>GovCloud+ / IL5</strong> when available. Total PCE pipeline this quarter: <strong>'+pceDeals.length+'</strong> deals, '+$m(pceDeals)+'.'});
+    if(pceDeals.length) insights.push({color:'blue',label:'PCE → GC+/IL5',html:'<span class="hl-blue">'+pceToIl5Pct+'%</span> of Q4 PCE deals ('+pceToIl5.length+' of '+pceDeals.length+', <span class="hl-blue">'+$m(pceToIl5)+'</span>) are expected to transition to GovCloud+ / IL5 when available. Total PCE pipeline this quarter: '+pceDeals.length+' deals, '+$m(pceDeals)+'.'});
 
     // --- 4: Competitive landscape ---
     // Scan notes + blockers for funding/procurement and competitor mentions
@@ -650,25 +650,25 @@ function renderQuarterTab(qtr){
     const fundProcDeals=top50.filter(r=>fundProcRe.test(notes(r)));
     const palantirDeals=top50.filter(r=>/palantir/i.test(blob(r)));
     const kongDeals=top50.filter(r=>/\bkong\b/i.test(blob(r)));
-    let compTxt='Post GC+ and IL5 announcement, we have <strong>broadened our competitive moat</strong>. Our main blocker is <strong>funding and procurement delays</strong> (referenced in <span class="hl-orange"><strong>'+fundProcDeals.length+'</strong> deals</span> worth <span class="hl-orange"><strong>'+$m(fundProcDeals)+'</strong></span>)';
-    if(palantirDeals.length) compTxt+=', followed by <strong>Palantir</strong> (referenced in <strong>'+palantirDeals.length+'</strong> deal'+(palantirDeals.length>1?'s':'')+' worth '+$m(palantirDeals)+')';
-    if(kongDeals.length) compTxt+=' and <strong>Kong</strong> (referenced in <strong>'+kongDeals.length+'</strong> deal'+(kongDeals.length>1?'s':'')+' worth '+$m(kongDeals)+')';
+    let compTxt='Post GC+ and IL5 announcement, we have broadened our competitive moat. Our main blocker is funding and procurement delays (referenced in <span class="hl-orange">'+fundProcDeals.length+' deals</span> worth <span class="hl-orange">'+$m(fundProcDeals)+'</span>)';
+    if(palantirDeals.length) compTxt+=', followed by Palantir (referenced in '+palantirDeals.length+' deal'+(palantirDeals.length>1?'s':'')+' worth '+$m(palantirDeals)+')';
+    if(kongDeals.length) compTxt+=' and Kong (referenced in '+kongDeals.length+' deal'+(kongDeals.length>1?'s':'')+' worth '+$m(kongDeals)+')';
     compTxt+='.';
     insights.push({color:'purple',label:'Competition',html:compTxt});
 
     // --- 5: Agent Fabric / AI governance ---
     const aiFabricRe=/agent.?fabric|agentforce|agent.?force|agentic|ai.?gov|gen.?ai|einstein.?ai|copilot|llm|large.lang/i;
     const aiFabricDeals=top50.filter(r=>aiFabricRe.test(blob(r)));
-    if(aiFabricDeals.length) insights.push({color:'blue',label:'Agent Fabric / AI Adoption',html:'<strong>Agent Fabric / AI governance</strong> is referenced in <span class="hl-blue"><strong>'+aiFabricDeals.length+'</strong> deals</span> worth <span class="hl-blue"><strong>'+$m(aiFabricDeals)+'</strong></span> across the Top 50, signaling growing demand for <strong>agentic integration</strong> and <strong>AI data orchestration</strong> in the public sector. That said, most opportunities in US Public Sector continue to be <strong>Integration and API Management (APIM)</strong> centric at this time.'});
+    if(aiFabricDeals.length) insights.push({color:'blue',label:'Agent Fabric / AI Adoption',html:'Agent Fabric / AI governance is referenced in <span class="hl-blue">'+aiFabricDeals.length+' deals</span> worth <span class="hl-blue">'+$m(aiFabricDeals)+'</span> across the Top 50, signaling growing demand for agentic integration and AI data orchestration in the public sector. That said, most opportunities in US Public Sector continue to be Integration and API Management (APIM) centric at this time.'});
 
     // --- 6: Hub and Spoke — new DoD standard ---
-    insights.push({color:'green',label:'Hub & Spoke — New DoD Standard',html:'"<strong>Hub and Spoke</strong>" — a single shared PCE control plane supporting multiple mission partners — is fast emerging as the standard across <strong>Navy, Army and Air Force</strong>.'});
+    insights.push({color:'green',label:'Hub & Spoke — New DoD Standard',html:'"Hub and Spoke" — a single shared PCE control plane supporting multiple mission partners — is fast emerging as the standard across Navy, Army and Air Force.'});
 
     // --- 7: PCE remains dominant workhorse for DoD ---
-    insights.push({color:'orange',label:'PCE — DoD Workhorse',html:'Despite <strong>GC+ / IL6</strong> expected in <strong>April \'27</strong>, <strong>PCE will remain the dominant workhorse</strong> for DoD classified use cases.'});
+    insights.push({color:'orange',label:'PCE — DoD Workhorse',html:'Despite GC+ / IL6 expected in April \'27, PCE will remain the dominant workhorse for DoD classified use cases.'});
 
     // --- 8: RTF and Omni Gateway gaps — emerging blockers ---
-    insights.push({color:'red',label:'RTF & Omni Gateway Gaps',html:'<strong>RTF (Runtime Fabric)</strong> and <strong>Omni Gateway</strong> gaps are emerging as key blockers in <strong>FY28</strong>. <strong>POCs and investigations</strong> are underway to address this — not a Q4 blocker today, but a critical watch item heading into FY28.'});
+    insights.push({color:'red',label:'RTF & Omni Gateway Gaps',html:'RTF (Runtime Fabric) and Omni Gateway gaps are emerging as key blockers in FY28. POCs and investigations are underway to address this — not a Q4 blocker today, but a critical watch item heading into FY28.'});
 
     // Render
     el.textContent='';
