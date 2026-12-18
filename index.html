@@ -628,7 +628,7 @@ function renderQuarterTab(qtr){
 
     // --- 2: Top slip reason — funding availability / procurement delays ---
     // Use the same slipOpps population as the KPI tile for consistency
-    insights.push({color:'red',label:'Top Slip Risk',html:'The top reason for opportunities to slip to <strong>Q1 FY28</strong> is <strong>funding availability or procurement delays</strong>. This impacted <span class="hl-red"><strong>'+slipOpps.length+'</strong> deals</span> worth <span class="hl-red"><strong>'+fmt(slipAmt)+'</strong></span> ('+pctOf(slipAmt,totalAmt50)+'% of Top 50 pipeline).'});
+    insights.push({color:'red',label:'Top Risk',html:'The top reason for opportunities to slip to <strong>Q1 FY28</strong> is <strong>funding availability or procurement delays</strong>. This impacted <span class="hl-red"><strong>'+slipOpps.length+'</strong> deals</span> worth <span class="hl-red"><strong>'+fmt(slipAmt)+'</strong></span> ('+pctOf(slipAmt,totalAmt50)+'% of Top 50 pipeline).'});
 
     // --- 3: PCE deals transitioning to GC+/IL5 ---
     // Identify deals where deployment type (static or edited) contains PCE
@@ -659,7 +659,16 @@ function renderQuarterTab(qtr){
     // --- 5: Agent Fabric / AI governance ---
     const aiFabricRe=/agent.?fabric|agentforce|agent.?force|agentic|ai.?gov|gen.?ai|einstein.?ai|copilot|llm|large.lang/i;
     const aiFabricDeals=top50.filter(r=>aiFabricRe.test(blob(r)));
-    if(aiFabricDeals.length) insights.push({color:'blue',label:'Agent Fabric / AI',html:'<strong>Agent Fabric / AI governance</strong> is referenced in <span class="hl-blue"><strong>'+aiFabricDeals.length+'</strong> deals</span> worth <span class="hl-blue"><strong>'+$m(aiFabricDeals)+'</strong></span> across the Top 50, signaling growing demand for <strong>agentic integration</strong> and <strong>AI data orchestration</strong> in the public sector. That said, most opportunities in US Public Sector continue to be <strong>Integration and API Management (APIM)</strong> centric at this time.'});
+    if(aiFabricDeals.length) insights.push({color:'blue',label:'Agent Fabric / AI Adoption',html:'<strong>Agent Fabric / AI governance</strong> is referenced in <span class="hl-blue"><strong>'+aiFabricDeals.length+'</strong> deals</span> worth <span class="hl-blue"><strong>'+$m(aiFabricDeals)+'</strong></span> across the Top 50, signaling growing demand for <strong>agentic integration</strong> and <strong>AI data orchestration</strong> in the public sector. That said, most opportunities in US Public Sector continue to be <strong>Integration and API Management (APIM)</strong> centric at this time.'});
+
+    // --- 6: Hub and Spoke — new DoD standard ---
+    insights.push({color:'green',label:'Hub & Spoke — New DoD Standard',html:'"<strong>Hub and Spoke</strong>" — a single shared PCE control plane supporting multiple mission partners — is fast emerging as the standard across <strong>Navy, Army and Air Force</strong>.'});
+
+    // --- 7: PCE remains dominant workhorse for DoD ---
+    insights.push({color:'orange',label:'PCE — DoD Workhorse',html:'Despite <strong>GC+ / IL6</strong> expected in <strong>April \'27</strong>, <strong>PCE will remain the dominant workhorse</strong> for DoD classified use cases.'});
+
+    // --- 8: RTF and Omni Gateway gaps — emerging blockers ---
+    insights.push({color:'red',label:'RTF & Omni Gateway Gaps',html:'<strong>RTF (Runtime Fabric)</strong> and <strong>Omni Gateway</strong> gaps are emerging as key blockers in <strong>FY28</strong>. <strong>POCs and investigations</strong> are underway to address this — not a Q4 blocker today, but a critical watch item heading into FY28.'});
 
     // Render
     el.textContent='';
